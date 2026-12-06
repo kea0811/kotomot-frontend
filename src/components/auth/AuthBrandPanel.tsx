@@ -1,7 +1,7 @@
 import { Languages, Check, CircleDot, Circle } from 'lucide-react';
 
 /**
- * Left-hand branded panel shared by the auth screens (login, signup).
+ * Left-hand branded panel shared by the auth screens.
  * Always dark, hidden below the `lg` breakpoint.
  */
 export function AuthBrandPanel() {

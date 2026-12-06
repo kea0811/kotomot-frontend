@@ -8,7 +8,7 @@ interface AuthShellProps {
   subtitle?: string;
 }
 
-/** Shared branded shell for auth screens (login, signup, setup). */
+/** Shared branded shell for auth screens (login, setup). */
 export function AuthShell({ children, title, subtitle }: AuthShellProps) {
   return (
     <motion.div

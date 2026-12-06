@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { setAuthNotice } from '@/lib/keyring-auth'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || ''
 
@@ -37,12 +38,26 @@ async function authenticatedFetch(
     headers,
   })
 
-  // Handle 401 Unauthorized
+  // Handle rejected sessions
   // (skip the redirect under the dev-only preview bypass so UI pages
   //  stay rendered with empty states for screenshots)
   const previewBypass =
     import.meta.env.DEV && import.meta.env.VITE_PREVIEW === '1'
-  if (response.status === 401 && !previewBypass) {
+  // The API rejected the session: 401 = expired/invalid, 403 ACCOUNT_NOT_ALLOWED =
+  // valid Google session that fails this deployment's access policy (other 403s
+  // are ordinary permission errors and pass through). Drop the session before
+  // redirecting, otherwise GuestGuard would see the stale token and bounce
+  // /login straight back into the app.
+  let rejected = response.status === 401
+  if (response.status === 403) {
+    const body = await response.clone().json().catch(() => null)
+    if (body?.code === 'ACCOUNT_NOT_ALLOWED') {
+      setAuthNotice(body.message || 'This account is not allowed to use Kotomot.')
+      rejected = true
+    }
+  }
+  if (rejected && !previewBypass) {
+    await supabase.auth.signOut()
     if (typeof window !== 'undefined') {
       window.location.href = '/login'
     }

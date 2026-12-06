@@ -18,7 +18,13 @@ export interface DemoState {
 export function getDemo(): DemoState | null {
   try {
     const raw = localStorage.getItem(DEMO_KEY)
-    return raw ? (JSON.parse(raw) as DemoState) : null
+    const d = raw ? (JSON.parse(raw) as DemoState) : null
+    // Expired demo markers are stale: drop them.
+    if (d?.expiresAt && Date.parse(d.expiresAt) <= Date.now()) {
+      localStorage.removeItem(DEMO_KEY)
+      return null
+    }
+    return d
   } catch {
     return null
   }

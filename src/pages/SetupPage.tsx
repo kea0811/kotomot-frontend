@@ -8,7 +8,8 @@ export default function SetupPage() {
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   const envVars = {
-    mongodb: import.meta.env.VITE_MONGODB_URI || '',
+    // The database connection string is a backend secret; never read it into the browser bundle.
+    mongodb: '',
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
     supabaseKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
   };

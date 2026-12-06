@@ -14,8 +14,6 @@ import {
   Save,
   Upload,
   Trash2,
-  Eye,
-  EyeOff,
   AlertCircle,
   CheckCircle,
 } from 'lucide-react';
@@ -82,16 +80,8 @@ export default function ProfileSettingsPage() {
   const supabase = createClient();
   const toast = useToast();
   const [user, setUser] = useState(defaultUser);
-  const [originalEmail, setOriginalEmail] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
-  const [showPassword, setShowPassword] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({
-    current: '',
-    new: '',
-    confirm: '',
-  });
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -111,7 +101,6 @@ export default function ProfileSettingsPage() {
         email: authUser.email || '',
         avatar: authUser.user_metadata?.avatar_url || '',
       }));
-      setOriginalEmail(authUser.email || '');
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -119,46 +108,16 @@ export default function ProfileSettingsPage() {
   const handleSave = async () => {
     setSaveStatus('saving');
     try {
-      const payload: { email?: string; data: Record<string, unknown> } = {
+      const { error } = await supabase.auth.updateUser({
         data: { full_name: user.name, avatar_url: user.avatar || null },
-      };
-      if (user.email && user.email !== originalEmail) {
-        payload.email = user.email;
-      }
-      const { error } = await supabase.auth.updateUser(payload);
+      });
       if (error) throw error;
-      if (payload.email) {
-        toast.success('Profile saved. Check your inbox to confirm the new email.');
-        setOriginalEmail(user.email);
-      }
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2000);
     } catch (err: any) {
       setSaveStatus('error');
       toast.error(err.message || 'Failed to save profile');
       setTimeout(() => setSaveStatus('idle'), 2000);
-    }
-  };
-
-  const handlePasswordChange = async () => {
-    if (passwordForm.new.length < 8) {
-      toast.error('New password must be at least 8 characters');
-      return;
-    }
-    if (passwordForm.new !== passwordForm.confirm) {
-      toast.error('New passwords do not match');
-      return;
-    }
-    setChangingPassword(true);
-    try {
-      const { error } = await supabase.auth.updateUser({ password: passwordForm.new });
-      if (error) throw error;
-      toast.success('Password updated');
-      setPasswordForm({ current: '', new: '', confirm: '' });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to update password');
-    } finally {
-      setChangingPassword(false);
     }
   };
 
@@ -315,10 +274,13 @@ export default function ProfileSettingsPage() {
                         <input
                           id="email"
                           type="email"
-                          className="w-full px-3 py-2 bg-background text-foreground border border-input rounded-lg shadow-xs transition-colors focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                          readOnly
+                          className="w-full px-3 py-2 bg-muted text-muted-foreground border border-input rounded-lg shadow-xs cursor-not-allowed"
                           value={user.email}
-                          onChange={(e) => updateUser({ email: e.target.value })}
                         />
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          Managed by your Google account.
+                        </p>
                       </div>
 
                       <div>
@@ -572,66 +534,16 @@ export default function ProfileSettingsPage() {
                 animate="animate"
                 className="space-y-6"
               >
-                {/* Change Password */}
+                {/* Sign-in method */}
                 <div className="bg-card border border-border rounded-lg p-6">
-                  <div className="flex items-center gap-3 mb-6">
+                  <div className="flex items-center gap-3 mb-4">
                     <Key className="h-5 w-5 text-muted-foreground" />
-                    <h2 className="text-xl font-semibold">Change Password</h2>
+                    <h2 className="text-xl font-semibold">Sign-in Method</h2>
                   </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <label htmlFor="currentPassword" className="block text-sm font-medium mb-2">
-                        Current Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="currentPassword"
-                          type={showPassword ? 'text' : 'password'}
-                          className="w-full px-3 py-2 pr-10 bg-background text-foreground border border-input rounded-lg shadow-xs transition-colors focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-                          value={passwordForm.current}
-                          onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="newPassword" className="block text-sm font-medium mb-2">
-                        New Password
-                      </label>
-                      <input
-                        id="newPassword"
-                        type="password"
-                        className="w-full px-3 py-2 bg-background text-foreground border border-input rounded-lg shadow-xs transition-colors focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-                        value={passwordForm.new}
-                        onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })}
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="confirmPassword" className="block text-sm font-medium mb-2">
-                        Confirm New Password
-                      </label>
-                      <input
-                        id="confirmPassword"
-                        type="password"
-                        className="w-full px-3 py-2 bg-background text-foreground border border-input rounded-lg shadow-xs transition-colors focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-                        value={passwordForm.confirm}
-                        onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
-                      />
-                    </div>
-
-                    <Button onClick={handlePasswordChange} disabled={changingPassword || !passwordForm.new}>
-                      {changingPassword ? 'Updating…' : 'Update Password'}
-                    </Button>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    You sign in with Google as <span className="font-medium text-foreground">{user.email}</span>.
+                    Password and two-step verification are managed in your Google account.
+                  </p>
                 </div>
 
                 {/* Account Security */}

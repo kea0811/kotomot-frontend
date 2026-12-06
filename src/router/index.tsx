@@ -10,6 +10,7 @@ const AppLayout = lazy(() => import('@/components/layout/AppLayout'))
 const LandingPage = lazy(() => import('@/pages/LandingPage'))
 // Lazy-loaded auth pages
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
+const CallbackPage = lazy(() => import('@/pages/auth/CallbackPage'))
 // Lazy-loaded app pages
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
 const ProjectsPage = lazy(() => import('@/pages/projects/ProjectsPage'))
@@ -73,6 +74,16 @@ export const router = createBrowserRouter([
     element: (
       <SuspenseWrapper>
         <SdkDocsPage />
+      </SuspenseWrapper>
+    ),
+  },
+
+  // OAuth landing — public; finalizes the token from the redirect fragment.
+  {
+    path: '/auth/callback',
+    element: (
+      <SuspenseWrapper>
+        <CallbackPage />
       </SuspenseWrapper>
     ),
   },

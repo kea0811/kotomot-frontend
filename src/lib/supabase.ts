@@ -1,16 +1,11 @@
-import { createClient } from '@supabase/supabase-js'
-import { applyPreviewAuth } from '@/lib/preview-auth'
-import { applyDemoAuth } from '@/lib/demo-session'
+import { keyringClient, isConfigured } from '@/lib/keyring-auth'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables')
+if (!isConfigured()) {
+  // eslint-disable-next-line no-console
+  console.warn('[keyring] VITE_KEYRING_URL is not set — authentication will not work.')
 }
 
-// Demo session (prod-safe) wraps the dev-only preview bypass; both no-op when
-// inactive, so real Supabase auth is untouched.
-export const supabase = applyDemoAuth(
-  applyPreviewAuth(createClient(supabaseUrl, supabaseAnonKey))
-)
+// Authentication is now backed by Keyring (self-hosted Better Auth) instead of
+// Supabase. This object exposes the same `.auth.*` surface the app already uses,
+// so call sites are unchanged. (Demo/preview wrappers are bypassed for the trial.)
+export const supabase = keyringClient

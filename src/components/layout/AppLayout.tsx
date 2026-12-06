@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import NavigationProgress from '@/components/ui/NavigationProgress';
@@ -114,6 +115,7 @@ function deriveUser(raw: {
 
 export default function AppLayout({ children }: { children?: React.ReactNode } = {}) {
   const pathname = useLocation().pathname;
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -211,19 +213,19 @@ export default function AppLayout({ children }: { children?: React.ReactNode } =
   }, [fetchCounts]);
 
   const handleLogout = async () => {
-    // Demo sessions aren't real Supabase sessions — just drop the demo token.
-    if (isDemo()) {
-      exitDemo();
-      window.location.href = '/';
-      return;
-    }
+    // A demo marker and a real session can coexist, so always drop both: never
+    // let a leftover demo marker skip revoking the real session.
+    const wasDemo = isDemo();
+    exitDemo();
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut(); // revokes at Keyring + clears stored token (no-op without one)
     } catch (error) {
       console.error('Sign out failed:', error);
     } finally {
+      queryClient.clear();
       // Always leave the authenticated area, even if signOut errored.
-      navigate('/login', { replace: true });
+      if (wasDemo) window.location.href = '/';
+      else navigate('/login', { replace: true });
     }
   };
 
