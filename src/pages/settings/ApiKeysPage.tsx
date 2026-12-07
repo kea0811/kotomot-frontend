@@ -41,6 +41,24 @@ const PERMISSION_OPTIONS = [
   { value: 'admin:all', label: 'Admin (All Permissions)' },
 ];
 
+/** The only scope a key that ships inside an app (KotoProvider) should have. */
+const SDK_PERMISSIONS = ['read:translations'];
+
+/** True if the key can change data, so it must never ship inside an app. */
+const isSecretKey = (permissions: string[]) => permissions.some((p) => !p.startsWith('read:'));
+
+function SecretKeyWarning() {
+  return (
+    <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+      <p className="text-xs text-foreground">
+        This key can change your data. Keep it secret: use it only on a server or in CI, never in a
+        web or mobile app, where anyone can extract it.
+      </p>
+    </div>
+  );
+}
+
 export default function ApiKeysPage() {
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -212,6 +230,15 @@ export default function ApiKeysPage() {
                           {perm}
                         </span>
                       ))}
+                      {isSecretKey(key.permissions) && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded bg-warning/10 text-warning"
+                          title="Can change data. Never use this key in a web or mobile app."
+                        >
+                          <AlertTriangle className="h-3 w-3" />
+                          Secret: server only
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
@@ -259,7 +286,9 @@ export default function ApiKeysPage() {
             Using your API key
           </h3>
           <p className="text-xs text-muted-foreground mb-2">
-            Include your API key in requests using one of these methods:
+            Keys used by the SDK in a web or mobile app are visible to anyone, so they must be
+            read-only (<code className="font-mono">read:translations</code>). Include your API key in
+            requests using one of these methods:
           </p>
           <div className="space-y-2">
             <code className="block px-3 py-2 bg-background border border-border rounded text-xs font-mono">
@@ -303,9 +332,16 @@ function CreateApiKeyModal({
   onCreated: (key: string) => void;
 }) {
   const [name, setName] = useState('');
-  const [permissions, setPermissions] = useState<string[]>([]);
+  // Default to the read-only SDK preset: most keys end up inside an app.
+  const [keyType, setKeyType] = useState<'sdk' | 'custom'>('sdk');
+  const [permissions, setPermissions] = useState<string[]>(SDK_PERMISSIONS);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const chooseKeyType = (type: 'sdk' | 'custom') => {
+    setKeyType(type);
+    if (type === 'sdk') setPermissions(SDK_PERMISSIONS);
+  };
 
   const togglePermission = (perm: string) => {
     if (perm === 'admin:all') {
@@ -382,26 +418,67 @@ function CreateApiKeyModal({
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Permissions</label>
+          <fieldset>
+            <legend className="block text-sm font-medium mb-2">Key type</legend>
             <div className="space-y-2">
-              {PERMISSION_OPTIONS.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex items-center gap-2 text-sm cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={permissions.includes(opt.value) || permissions.includes('admin:all')}
-                    onChange={() => togglePermission(opt.value)}
-                    disabled={opt.value !== 'admin:all' && permissions.includes('admin:all')}
-                    className="rounded border-input"
-                  />
-                  {opt.label}
-                </label>
-              ))}
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  type="radio"
+                  name="keyType"
+                  checked={keyType === 'sdk'}
+                  onChange={() => chooseKeyType('sdk')}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-medium">SDK key (read-only)</span>
+                  <span className="block text-xs text-muted-foreground">
+                    For the SDK in your web or mobile app. Can only read translations, so it is safe
+                    to ship.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  type="radio"
+                  name="keyType"
+                  checked={keyType === 'custom'}
+                  onChange={() => chooseKeyType('custom')}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-medium">Custom permissions</span>
+                  <span className="block text-xs text-muted-foreground">
+                    For servers and CI, e.g. importing translations.
+                  </span>
+                </span>
+              </label>
             </div>
-          </div>
+          </fieldset>
+
+          {keyType === 'custom' && (
+            <div>
+              <label className="block text-sm font-medium mb-2">Permissions</label>
+              <div className="space-y-2">
+                {PERMISSION_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.value}
+                    className="flex items-center gap-2 text-sm cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={permissions.includes(opt.value) || permissions.includes('admin:all')}
+                      onChange={() => togglePermission(opt.value)}
+                      disabled={opt.value !== 'admin:all' && permissions.includes('admin:all')}
+                      className="rounded border-input"
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {keyType === 'custom' && isSecretKey(permissions) && <SecretKeyWarning />}
 
           <div className="flex gap-3 justify-end">
             <button
@@ -528,6 +605,8 @@ function EditApiKeyModal({
               ))}
             </div>
           </div>
+
+          {isSecretKey(permissions) && <SecretKeyWarning />}
 
           <div className="flex gap-3 justify-end">
             <button

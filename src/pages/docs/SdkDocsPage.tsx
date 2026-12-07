@@ -66,7 +66,7 @@ const SDKS: Record<string, SdkDoc> = {
 function App() {
   return (
     <KotoProvider
-      apiKey={import.meta.env.VITE_KOTOMOT_KEY}  // generated in the dashboard
+      apiKey={import.meta.env.VITE_KOTOMOT_KEY}  // read-only key: it ships in your bundle
       projectId="your-project"
       defaultLocale="en"
     >
@@ -89,7 +89,7 @@ function Greeting() {
     config: {
       title: '<KotoProvider> props',
       rows: [
-        { name: 'apiKey', type: 'string', required: true, desc: 'A scoped key from the dashboard.' },
+        { name: 'apiKey', type: 'string', required: true, desc: 'A read-only key (Read Translations only). It ships inside your app, so anyone can see it.' },
         { name: 'projectId', type: 'string', required: true, desc: 'Project slug or ID.' },
         { name: 'defaultLocale', type: 'string', required: true, desc: 'Initial locale (a persisted choice overrides it).' },
         {
@@ -193,7 +193,7 @@ class MyApp extends StatelessWidget {
     config: {
       title: 'KotomotConfig parameters',
       rows: [
-        { name: 'apiKey', type: 'String', required: true, desc: 'A scoped key from the dashboard.' },
+        { name: 'apiKey', type: 'String', required: true, desc: 'A read-only key (Read Translations only). It ships inside your app, so anyone can see it.' },
         { name: 'projectId', type: 'String', required: true, desc: 'Project slug or ID.' },
         { name: 'defaultLocale', type: 'String', required: true, desc: 'Initial locale.' },
         { name: 'apiUrl', type: 'String', default: "'https://api.kotomot.app'", desc: 'Bare host or full endpoint.' },
@@ -318,7 +318,7 @@ const { defaultLocale, locales } = await koto.getLocales('your-project');`,
 export default function App() {
   return (
     <KotoProvider
-      apiKey={process.env.KOTOMOT_API_KEY}   // generated in the dashboard
+      apiKey={process.env.KOTOMOT_API_KEY}   // read-only key: it ships in your app
       projectId="your-project"
       defaultLocale="en"
     >
@@ -341,7 +341,7 @@ function Home() {
     config: {
       title: '<KotoProvider> props',
       rows: [
-        { name: 'apiKey', type: 'string', required: true, desc: 'A scoped key from the dashboard.' },
+        { name: 'apiKey', type: 'string', required: true, desc: 'A read-only key (Read Translations only). It ships inside your app, so anyone can see it.' },
         { name: 'projectId', type: 'string', required: true, desc: 'Project slug or ID.' },
         { name: 'defaultLocale', type: 'string', required: true, desc: 'Initial locale (a persisted choice overrides it).' },
         { name: 'apiUrl', type: 'string', default: 'https://api.kotomot.app', desc: 'Bare host or full endpoint.' },

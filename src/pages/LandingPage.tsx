@@ -181,7 +181,7 @@ export default function LandingPage() {
 {`import { KotoProvider } from 'kotomot-react';
 
 <KotoProvider
-  apiKey={import.meta.env.VITE_KOTOMOT_KEY}   // generated in the dashboard
+  apiKey={import.meta.env.VITE_KOTOMOT_KEY}   // read-only key from the dashboard
   projectId="your-project"
   defaultLocale="en"
 >
